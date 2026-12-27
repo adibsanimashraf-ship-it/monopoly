@@ -1,0 +1,6 @@
+{
+  "name": "Monopoly Empire",
+  "description": "3D Monopoly board game with Bangladesh, Classic, and World boards, online multiplayer, and account saving.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,84 @@
+MONOPOLY EMPIRE — CODE REVIEW ও FIX REPORT
+==========================================
+
+কাজের সারাংশ
+-------------
+আপলোড করা monopoly-empire.zip-এর Android WebView ও HTML/JavaScript সোর্স
+পরীক্ষা করে কয়েকটি বাস্তব সমস্যা ঠিক করা হয়েছে। সংশোধিত সোর্স প্রজেক্টটি
+Monopoly-Empire-Fixed.zip ফাইলে আছে।
+
+যে সমস্যাগুলো ঠিক করা হয়েছে
+---------------------------
+1. Android Debug APK build configuration
+   - আগের Gradle config-এ root folder-এর debug.keystore বাধ্যতামূলক ছিল,
+     কিন্তু ZIP-এ সেই ফাইলটি ছিল না।
+   - custom debug signing সরিয়ে Gradle-এর standard debug signing চালু করা হয়েছে।
+   - ফলে আলাদা debug.keystore হাতে যোগ না করেও debug APK build করার কথা।
+
+2. Gradle wrapper চালানোর permission
+   - gradlew ফাইল executable ছিল না। Linux/macOS-এ permission denied হতো।
+   - gradlew-কে executable করা হয়েছে।
+   - Windows-এর জন্য gradlew.bat যোগ করা হয়েছে।
+
+3. Firebase configuration validation
+   - আগের isFbConfigured() authDomain খালি থাকলেও Firebase configured ধরে নিতে
+     পারত।
+   - এখন apiKey, authDomain, projectId এবং appId—চারটিই থাকা বাধ্যতামূলক।
+
+4. Firebase web redirect return handling
+   - Google/Facebook redirect login থেকে ওয়েবসাইটে ফিরে এলে redirect error
+     ধরার ব্যবস্থা ছিল না।
+   - এখন getRedirectResult() চালিয়ে redirect error UI-তে দেখানো হয়।
+   - Returned user-এর account state আগের onAuthStateChanged listener সামলায়।
+
+5. Android WebView নিরাপত্তা
+   - Mixed HTTP content আগে compatibility mode-এ অনুমোদিত ছিল।
+   - এখন insecure HTTP mixed content block করা হয়।
+   - JavaScript দিয়ে automatic popup ও multiple WebView window বন্ধ করা হয়েছে।
+   - Android 8+ এ WebView Safe Browsing চালু করা হয়েছে।
+
+যা এখনো সম্পূর্ণ করতে হবে / বাইরের সেটআপ লাগবে
+--------------------------------------------
+1. Firebase Cloud Save এবং Google/Facebook Login
+   - FIREBASE_CONFIG-এর apiKey, authDomain, projectId, appId এখনো blank।
+   - এগুলো প্রজেক্ট মালিকের Firebase Console থেকে নিতে হবে; এখানে বানিয়ে দেওয়া
+     নিরাপদ বা সম্ভব নয়।
+   - Firebase Authentication provider enable, authorized HTTPS domain add এবং
+     Firestore database ও security rules configure করতে হবে।
+   - Android APK-তে গেমটি file:// WebView origin থেকে চলে। এই origin থেকে
+     Firebase OAuth নির্ভরযোগ্য নয়। কোড এখন এই অবস্থায় social login চেষ্টা না
+     করে Guest ব্যবহার করতে বলে। Native Android Firebase Auth integration ও
+     secure sync bridge এখনো যোগ করা হয়নি।
+
+2. Online Multiplayer
+   - PeerJS configuration-এ public STUN server আছে, TURN relay নেই।
+   - কিছু mobile carrier, office Wi-Fi বা strict NAT network-এ player connection
+     ব্যর্থ হতে পারে। নির্ভরযোগ্য TURN provider এবং তার credentials যোগ করতে হবে।
+   - TURN credentials ছাড়া এই অংশকে শতভাগ নির্ভরযোগ্য বলা যাবে না।
+
+3. Build verification
+   - JavaScript inline source-এর syntax check Node.js দিয়ে সফল হয়েছে।
+   - Android Gradle build চালানোর চেষ্টা করা হয়েছে, কিন্তু Gradle 9.3.1 download
+     করার সময় services.gradle.org-এ DNS/network access পাওয়া যায়নি।
+   - তাই APK build সফল হয়েছে—এমন দাবি করা যাচ্ছে না। Android Studio-তে internet
+     সংযোগসহ Gradle Sync করে Build APK করতে হবে।
+
+যাচাই
+----
+- HTML inline JavaScript: node --check — সফল
+- Android Gradle assembleDebug: network/DNS না থাকায় সম্পন্ন হয়নি
+- বাস্তব Android device gameplay test: এখনো করা হয়নি
+
+নিজের কম্পিউটারে APK build
+--------------------------
+1. ZIP extract করুন।
+2. Android Studio দিয়ে extracted project folder open করুন।
+3. Android SDK Platform 37 এবং প্রয়োজনীয় build tools install করুন।
+4. Gradle Sync শেষ হলে Build > Build Bundle(s) / APK(s) > Build APK(s) চাপুন।
+5. Debug APK সাধারণত app/build/outputs/apk/debug/app-debug.apk-এ পাওয়া যাবে।
+
+গুরুত্বপূর্ণ
+-----------
+এই ZIP-এ source-code fix ও build setup correction করা হয়েছে; Firebase project,
+OAuth provider, Firestore security rules বা TURN service-এর গোপন credentials
+নিজে থেকে তৈরি করা হয়নি। এসবের জন্য আপনার নিজস্ব account/configuration লাগবে।
